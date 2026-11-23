@@ -1,0 +1,370 @@
+// Club Conflict-Aware Events & Expenses Manager
+// PostgreSQL (Neon / Supabase). Auth: NextAuth (Google, JWT sessions) -> upsert into User on sign-in.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL") // non-pooled URL for migrations (same value locally)
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Role {
+  MEMBER
+  EXEC
+  CORE
+}
+
+enum EventType {
+  TECHNICAL
+  CULTURAL
+  SPORTS
+  SOCIAL
+  WORKSHOP
+  OTHER
+}
+
+enum EventStatus {
+  PENDING // submitted, awaiting CORE verification
+  VERIFIED
+  REJECTED
+  CANCELLED // only ever set by a human, never automatically
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum FlagStatus {
+  OPEN
+  ACCEPTED // CORE decided both can run despite the clash
+  RESOLVED // rescheduled / edited so the clash is gone
+}
+
+enum BlockKind {
+  EXAM
+  HOLIDAY
+  FEST
+  OTHER
+}
+
+enum ExpenseCategory {
+  VENUE
+  FOOD
+  PRINTING
+  EQUIPMENT
+  PRIZES
+  MARKETING
+  TRAVEL
+  MISC
+}
+
+enum ExpenseStatus {
+  PENDING // above approval threshold, waiting for CORE
+  APPROVED
+  REJECTED
+}
+
+enum NotificationKind {
+  CONFLICT_FLAGGED
+  CONFLICT_DECIDED
+  EVENT_VERIFIED
+  EVENT_REJECTED
+  EXPENSE_PENDING
+  BUDGET_THRESHOLD
+  HOLD_EXPIRING
+  DIGEST
+}
+
+enum FeedScope {
+  PUBLIC // verified events of all clubs
+  CLUB // one club's events
+}
+
+// ───────────────────────────── People & orgs ─────────────────────────────
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  image     String?
+  role      Role     @default(MEMBER)
+  clubId    String?
+  club      Club?    @relation(fields: [clubId], references: [id])
+  createdAt DateTime @default(now())
+
+  events           Event[]           @relation("Organizer")
+  expenses         Expense[]         @relation("ExpenseCreator")
+  reviewedExpenses Expense[]         @relation("ExpenseReviewer")
+  decidedFlags     ConflictFlag[]    @relation("FlagDecider")
+  comments         ConflictComment[]
+  notifications    Notification[]
+  holds            SlotHold[]
+  auditLogs        AuditLog[]
+}
+
+model Club {
+  id     String  @id @default(cuid())
+  name   String  @unique
+  isCore Boolean @default(false) // the ACM core team's own club
+
+  users      User[]
+  events     Event[]
+  expenses   Expense[]
+  holds      SlotHold[]
+  feedTokens CalendarFeedToken[]
+}
+
+model Venue {
+  id       String @id @default(cuid())
+  name     String @unique
+  capacity Int
+
+  events Event[]
+  holds  SlotHold[]
+}
+
+model Semester {
+  id       String    @id @default(cuid())
+  label    String    @unique // e.g. "Odd 2026"
+  start    DateTime
+  end      DateTime
+  isClosed Boolean   @default(false) // set by "Semester close / handover"
+  closedAt DateTime?
+
+  events   Event[]
+  expenses Expense[]
+  blocks   AcademicBlock[]
+  budget   Budget?
+}
+
+// ───────────────────────────── Events & conflicts ─────────────────────────────
+
+model Event {
+  id               String      @id @default(cuid())
+  title            String
+  description      String?
+  type             EventType
+  start            DateTime
+  end              DateTime
+  venueId          String
+  venue            Venue       @relation(fields: [venueId], references: [id])
+  clubId           String
+  club             Club        @relation(fields: [clubId], references: [id])
+  organizerId      String
+  organizer        User        @relation("Organizer", fields: [organizerId], references: [id])
+  semesterId       String
+  semester         Semester    @relation(fields: [semesterId], references: [id])
+  audience         String[] // tags: "ALL", "Y1".."Y4", branch codes, etc. Must be non-empty (Zod).
+  expectedAudience Int         @default(0)
+  actualAttendance Int? // filled after the event, feeds the retrospective
+  plannedBudget    Decimal?    @db.Decimal(12, 2)
+  seriesId         String? // shared by all instances of a recurring event
+  recurrenceRule   String? // RRULE string, stored on the first instance
+  status           EventStatus @default(PENDING)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  flagsAsA      ConflictFlag[] @relation("FlagA")
+  flagsAsB      ConflictFlag[] @relation("FlagB")
+  expenses      Expense[]
+  retrospective Retrospective?
+
+  @@index([start, end])
+  @@index([venueId, start])
+  @@index([semesterId, status])
+  @@index([seriesId])
+}
+
+// One row per conflicting pair (or event-vs-blackout). eventAId/eventBId are stored in
+// canonical order (smaller id first) so the same pair never creates two flags.
+model ConflictFlag {
+  id          String     @id @default(cuid())
+  eventAId    String
+  eventA      Event      @relation("FlagA", fields: [eventAId], references: [id], onDelete: Cascade)
+  eventBId    String?
+  eventB      Event?     @relation("FlagB", fields: [eventBId], references: [id], onDelete: Cascade)
+  blockId     String?
+  block       AcademicBlock? @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  severity    Severity
+  reasons     String[]
+  status      FlagStatus @default(OPEN)
+  coreNote    String? // the decision rationale = institutional memory
+  decidedById String?
+  decidedBy   User?      @relation("FlagDecider", fields: [decidedById], references: [id])
+  decidedAt   DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  comments ConflictComment[]
+
+  @@unique([eventAId, eventBId])
+  @@unique([eventAId, blockId])
+  @@index([status, severity])
+}
+
+model ConflictComment {
+  id            String       @id @default(cuid())
+  flagId        String
+  flag          ConflictFlag @relation(fields: [flagId], references: [id], onDelete: Cascade)
+  authorId      String
+  author        User         @relation(fields: [authorId], references: [id])
+  body          String
+  proposedStart DateTime? // optional "how about this slot instead" proposal
+  proposedEnd   DateTime?
+  createdAt     DateTime     @default(now())
+
+  @@index([flagId, createdAt])
+}
+
+// Exams, holidays, fests. Treated as hard conflicts for matching audiences.
+model AcademicBlock {
+  id         String    @id @default(cuid())
+  title      String
+  kind       BlockKind @default(OTHER)
+  start      DateTime
+  end        DateTime
+  audience   String[] // usually ["ALL"], or specific years/branches
+  semesterId String
+  semester   Semester  @relation(fields: [semesterId], references: [id])
+
+  flags ConflictFlag[]
+
+  @@index([start, end])
+}
+
+// Tentative reservation that auto-expires. Loaded as a pseudo-event by the conflict engine.
+model SlotHold {
+  id        String    @id @default(cuid())
+  title     String    @default("Tentative hold")
+  clubId    String
+  club      Club      @relation(fields: [clubId], references: [id])
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  venueId   String?
+  venue     Venue?    @relation(fields: [venueId], references: [id])
+  type      EventType @default(OTHER)
+  start     DateTime
+  end       DateTime
+  audience  String[]
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  @@index([expiresAt])
+}
+
+// ───────────────────────────── Money ─────────────────────────────
+
+model Budget {
+  id                String               @id @default(cuid())
+  semesterId        String               @unique
+  semester          Semester             @relation(fields: [semesterId], references: [id])
+  total             Decimal              @db.Decimal(12, 2) // e.g. 50000.00
+  approvalThreshold Decimal              @default(2000) @db.Decimal(12, 2) // expenses above this need CORE approval
+  allocations       CategoryAllocation[]
+}
+
+model CategoryAllocation {
+  id       String          @id @default(cuid())
+  budgetId String
+  budget   Budget          @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  category ExpenseCategory
+  amount   Decimal         @db.Decimal(12, 2)
+
+  @@unique([budgetId, category])
+}
+
+model Expense {
+  id          String          @id @default(cuid())
+  amount      Decimal         @db.Decimal(12, 2)
+  category    ExpenseCategory
+  spentOn     DateTime
+  vendor      String?
+  description String
+  status      ExpenseStatus   @default(PENDING)
+  eventId     String?
+  event       Event?          @relation(fields: [eventId], references: [id])
+  semesterId  String
+  semester    Semester        @relation(fields: [semesterId], references: [id])
+  clubId      String?
+  club        Club?           @relation(fields: [clubId], references: [id])
+  createdById String
+  createdBy   User            @relation("ExpenseCreator", fields: [createdById], references: [id])
+  reviewedById String?
+  reviewedBy  User?           @relation("ExpenseReviewer", fields: [reviewedById], references: [id])
+  reviewedAt  DateTime?
+  reviewNote  String?
+
+  // Receipt (Cloudinary authenticated delivery)
+  receiptUrl      String?
+  receiptPublicId String?
+  receiptHash     String? // SHA-256 of the file, for duplicate detection
+
+  // Tamper-evident ledger: hash = sha256(prevHash + canonical row fields)
+  prevHash String?
+  hash     String? @unique
+
+  anomalyFlags String[] // e.g. "DUPLICATE_RECEIPT", "CATEGORY_OUTLIER"
+  createdAt    DateTime @default(now())
+
+  @@index([semesterId, category])
+  @@index([eventId])
+  @@index([receiptHash])
+}
+
+// ───────────────────────────── Memory, alerts, access ─────────────────────────────
+
+model Retrospective {
+  id        String   @id @default(cuid())
+  eventId   String   @unique
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  wentWell  String?
+  wentWrong String?
+  tips      String? // advice for whoever runs this next
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      NotificationKind
+  title     String
+  body      String?
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt])
+}
+
+model CalendarFeedToken {
+  id        String    @id @default(cuid())
+  token     String    @unique // random, unguessable; used in /api/ics/[token]
+  scope     FeedScope
+  clubId    String?
+  club      Club?     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  action    String // e.g. "event.verify", "flag.accept", "expense.approve"
+  entity    String
+  entityId  String
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
