@@ -102,7 +102,7 @@ async function main() {
 
   const core = await db.user.create({
     data: {
-      email: process.env.SEED_CORE_EMAIL ?? 'core@example.edu',
+      email: (process.env.SEED_CORE_EMAIL ?? 'core@example.edu').trim().toLowerCase(),
       name: 'ACM Core Admin',
       role: 'CORE',
       clubId: clubId['ACM Core Team'],
