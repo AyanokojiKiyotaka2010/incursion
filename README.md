@@ -29,6 +29,19 @@ npm run dev                   # http://localhost:3000  ·  /api/health should re
 Free Postgres: create a project on [Neon](https://neon.tech), copy the pooled string into
 `DATABASE_URL` and the direct string into `DIRECT_URL`.
 
+## Auth setup (Google sign-in)
+
+1. In [Google Cloud Console](https://console.cloud.google.com), create a project, then
+   **APIs & Services → OAuth consent screen** (External; add yourself and teammates as test users).
+2. **Credentials → Create credentials → OAuth client ID → Web application.** Add the redirect URI
+   `http://localhost:3000/api/auth/callback/google` (add your Vercel URL later).
+3. Put the client ID and secret in `.env` along with `NEXTAUTH_URL` and `NEXTAUTH_SECRET`
+   (see `.env.example`).
+4. Set `SEED_CORE_EMAIL` to your own Google email and run `npm run db:seed`, so that account is CORE.
+   Everyone else starts as MEMBER; CORE promotes people on the **Users & roles** page.
+
+Check your session at `/api/me`.
+
 ## Scripts
 
 | Script | Purpose |
@@ -55,7 +68,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design decisions.
 ## Roadmap
 
 - [x] **Phase 0** · Scaffold, schema, seed data, conflict engine and slot finder
-- [ ] **Phase 1** · Auth and role-based access
+- [x] **Phase 1** · Auth and role-based access
 - [ ] **Phase 2** · Events, calendar, live conflict check, review queue
 - [ ] **Phase 3** · Expenses, receipts, approvals, per-event budgets
 - [ ] **Phase 4** · Dashboard, forecasts, notifications
