@@ -69,7 +69,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design decisions.
 
 - [x] **Phase 0** · Scaffold, schema, seed data, conflict engine and slot finder
 - [x] **Phase 1** · Auth and role-based access
-- [ ] **Phase 2** · Events, calendar, live conflict check, review queue
+- [x] **Phase 2** · Events, calendar, live conflict check, review queue
 - [ ] **Phase 3** · Expenses, receipts, approvals, per-event budgets
 - [ ] **Phase 4** · Dashboard, forecasts, notifications
 - [ ] **Phase 5** · Archive, retrospectives, audit log, handover report
