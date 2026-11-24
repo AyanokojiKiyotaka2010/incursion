@@ -1,0 +1,66 @@
+/* FullCalendar, themed with the shadcn tokens defined in globals.css */
+.fc {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: var(--muted);
+  --fc-today-bg-color: color-mix(in oklab, var(--accent) 70%, transparent);
+  --fc-button-bg-color: var(--background);
+  --fc-button-border-color: var(--border);
+  --fc-button-text-color: var(--foreground);
+  --fc-button-hover-bg-color: var(--accent);
+  --fc-button-hover-border-color: var(--border);
+  --fc-button-active-bg-color: var(--primary);
+  --fc-button-active-border-color: var(--primary);
+  --fc-event-bg-color: var(--primary);
+  --fc-event-border-color: var(--primary);
+  --fc-event-text-color: var(--primary-foreground);
+  --fc-list-event-hover-bg-color: var(--accent);
+  --fc-now-indicator-color: oklch(0.577 0.245 27.325);
+  font-size: 0.875rem;
+}
+
+.fc .fc-toolbar-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.fc .fc-button {
+  text-transform: capitalize;
+  box-shadow: none !important;
+  font-size: 0.8125rem;
+}
+
+.fc .fc-button-primary:not(:disabled).fc-button-active {
+  color: var(--primary-foreground);
+}
+
+.fc .fc-event {
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+/* Pending events are outlined, verified ones are solid. */
+.fc .fc-event.status-pending {
+  background: var(--background);
+  color: var(--foreground);
+  border: 1px dashed var(--muted-foreground);
+}
+
+/* Open conflicts get a coloured bar on the left edge. */
+.fc .fc-event.sev-high { box-shadow: inset 3px 0 0 oklch(0.577 0.245 27.325); }
+.fc .fc-event.sev-medium { box-shadow: inset 3px 0 0 oklch(0.72 0.17 65); }
+.fc .fc-event.sev-low { box-shadow: inset 3px 0 0 oklch(0.82 0.14 95); }
+
+/* Blackout dates */
+.fc .fc-bg-event.block {
+  background: color-mix(in oklab, oklch(0.577 0.245 27.325) 14%, transparent);
+  opacity: 1;
+}
+.fc .fc-bg-event.block .fc-event-title {
+  padding: 2px 6px;
+  font-size: 0.7rem;
+  font-style: normal;
+  color: var(--muted-foreground);
+}
+
+.fc .fc-list-event.status-pending td { font-style: italic; }
