@@ -8,6 +8,7 @@ import { signOut } from 'next-auth/react';
 import {
   Archive,
   CalendarDays,
+  CalendarOff,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -39,6 +40,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   dashboard: LayoutDashboard,
   archive: Archive,
   admin: Settings,
+  blackout: CalendarOff,
 };
 
 interface ShellUser {
@@ -87,11 +89,15 @@ function Brand() {
 
 function NavLinks({ items, onNavigate }: { items: NavLinkItem[]; onNavigate?: () => void }) {
   const pathname = usePathname();
+  // Highlight only the most specific match, so /admin/blackouts does not also light up /admin.
+  const activeHref = items
+    .filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   return (
     <nav className="flex flex-col gap-0.5 px-3 py-2">
       {items.map((item) => {
         const Icon = ICONS[item.icon];
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const active = item.href === activeHref;
         return (
           <Link
             key={item.href}

@@ -7,7 +7,8 @@ export type NavIcon =
   | 'expenses'
   | 'dashboard'
   | 'archive'
-  | 'admin';
+  | 'admin'
+  | 'blackout';
 
 export interface NavItem {
   href: string;
@@ -26,4 +27,5 @@ export const NAV: NavItem[] = [
   { href: '/dashboard', label: 'Dashboard', icon: 'dashboard', cap: 'dashboard:view' },
   { href: '/archive', label: 'Archive', icon: 'archive', cap: 'archive:view' },
   { href: '/admin', label: 'Users & roles', icon: 'admin', cap: 'admin:manage' },
+  { href: '/admin/blackouts', label: 'Blackout dates', icon: 'blackout', cap: 'admin:manage' },
 ];
