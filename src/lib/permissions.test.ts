@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CAPABILITIES, can, capabilitiesFor, isClubScoped, type Capability } from './permissions';
+import {
+  CAPABILITIES,
+  can,
+  canEditEvent,
+  canViewEvent,
+  capabilitiesFor,
+  isClubScoped,
+  type Capability,
+} from './permissions';
 
 describe('permissions', () => {
   it('signed-out users can do nothing', () => {
@@ -34,5 +42,25 @@ describe('permissions', () => {
     expect(isClubScoped('EXEC')).toBe(true);
     expect(isClubScoped('CORE')).toBe(false);
     expect(isClubScoped('MEMBER')).toBe(false);
+  });
+
+  it('EXEC edits only their own club, CORE edits any live event', () => {
+    const exec = { role: 'EXEC' as const, clubId: 'a' };
+    const core = { role: 'CORE' as const, clubId: null };
+    expect(canEditEvent(exec, { clubId: 'a', status: 'PENDING' })).toBe(true);
+    expect(canEditEvent(exec, { clubId: 'b', status: 'PENDING' })).toBe(false);
+    expect(canEditEvent(core, { clubId: 'b', status: 'VERIFIED' })).toBe(true);
+    expect(canEditEvent(core, { clubId: 'b', status: 'REJECTED' })).toBe(false);
+    expect(canEditEvent({ role: 'MEMBER', clubId: 'a' }, { clubId: 'a', status: 'PENDING' })).toBe(false);
+  });
+
+  it('visibility: members see verified only, execs also their own club', () => {
+    const member = { role: 'MEMBER' as const, clubId: null };
+    const exec = { role: 'EXEC' as const, clubId: 'a' };
+    expect(canViewEvent(member, { clubId: 'a', status: 'VERIFIED' })).toBe(true);
+    expect(canViewEvent(member, { clubId: 'a', status: 'PENDING' })).toBe(false);
+    expect(canViewEvent(exec, { clubId: 'a', status: 'PENDING' })).toBe(true);
+    expect(canViewEvent(exec, { clubId: 'b', status: 'PENDING' })).toBe(false);
+    expect(canViewEvent({ role: 'CORE', clubId: null }, { clubId: 'b', status: 'PENDING' })).toBe(true);
   });
 });

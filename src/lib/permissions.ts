@@ -33,3 +33,20 @@ export function capabilitiesFor(role: Role): Capability[] {
 export function isClubScoped(role: Role): boolean {
   return role === 'EXEC';
 }
+
+type EventScope = { clubId: string; status: string };
+type UserScope = { role: Role; clubId: string | null };
+
+/** CORE can edit any live event; EXEC only their own club's. Rejected/cancelled events are frozen. */
+export function canEditEvent(user: UserScope, event: EventScope): boolean {
+  if (event.status === 'REJECTED' || event.status === 'CANCELLED') return false;
+  if (user.role === 'CORE') return true;
+  return user.role === 'EXEC' && !!user.clubId && user.clubId === event.clubId;
+}
+
+/** Everyone sees verified events; EXEC also sees their own club's; CORE sees everything. */
+export function canViewEvent(user: UserScope, event: EventScope): boolean {
+  if (user.role === 'CORE') return true;
+  if (event.status === 'VERIFIED') return true;
+  return user.role === 'EXEC' && !!user.clubId && user.clubId === event.clubId;
+}
