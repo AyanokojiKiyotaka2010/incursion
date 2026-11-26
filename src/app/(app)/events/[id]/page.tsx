@@ -7,11 +7,12 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EventSpendCard } from '@/components/event-spend-card';
+import { RetrospectiveCard } from '@/components/retrospective-card';
 import { AUDIENCE_LABEL, EVENT_TYPE_LABEL } from '@/lib/constants';
 import { db } from '@/lib/db';
 import { formatRange } from '@/lib/datetime';
 import { inr } from '@/lib/format';
-import { can, canEditEvent, canViewEvent } from '@/lib/permissions';
+import { can, canEditEvent, canRecordRetro, canViewEvent } from '@/lib/permissions';
 import { requirePageUser } from '@/lib/rbac';
 import { eventSpend } from '@/services/expenses';
 import { eventWithFlagsInclude, flagViewsFor } from '@/services/queries';
@@ -39,6 +40,8 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   const showSpend =
     can(user.role, 'expense:view') && (user.role === 'CORE' || user.clubId === event.clubId);
   const spend = showSpend ? await eventSpend(event.id) : null;
+  const ended = event.status === 'VERIFIED' && event.end <= new Date();
+  const canRetro = canRecordRetro(user, event);
 
   return (
     <>
@@ -89,6 +92,16 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
             pending={spend.pending}
           />
         )}
+        <RetrospectiveCard
+          eventId={event.id}
+          ended={ended}
+          canEdit={canRetro}
+          expected={event.expectedAudience}
+          attendance={event.actualAttendance}
+          planned={event.plannedBudget === null ? null : Number(event.plannedBudget)}
+          spent={spend ? spend.approved : null}
+          retro={event.retrospective}
+        />
         </div>
 
         {user.role !== 'MEMBER' && (
