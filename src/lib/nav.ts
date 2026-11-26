@@ -9,7 +9,9 @@ export type NavIcon =
   | 'archive'
   | 'admin'
   | 'blackout'
-  | 'budget';
+  | 'budget'
+  | 'semester'
+  | 'audit';
 
 export interface NavItem {
   href: string;
@@ -30,4 +32,6 @@ export const NAV: NavItem[] = [
   { href: '/admin', label: 'Users & roles', icon: 'admin', cap: 'admin:manage' },
   { href: '/admin/blackouts', label: 'Blackout dates', icon: 'blackout', cap: 'admin:manage' },
   { href: '/admin/budget', label: 'Budget', icon: 'budget', cap: 'admin:manage' },
+  { href: '/admin/semesters', label: 'Semesters', icon: 'semester', cap: 'admin:manage' },
+  { href: '/admin/audit', label: 'Audit log', icon: 'audit', cap: 'audit:view' },
 ];

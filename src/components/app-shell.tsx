@@ -9,11 +9,13 @@ import {
   Archive,
   CalendarDays,
   CalendarOff,
+  CalendarRange,
   LayoutDashboard,
   ListChecks,
   LogOut,
   Menu,
   Receipt,
+  ScrollText,
   Settings,
   ShieldCheck,
   Wallet,
@@ -44,6 +46,8 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   admin: Settings,
   blackout: CalendarOff,
   budget: Wallet,
+  semester: CalendarRange,
+  audit: ScrollText,
 };
 
 interface ShellUser {
