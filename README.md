@@ -42,6 +42,20 @@ Free Postgres: create a project on [Neon](https://neon.tech), copy the pooled st
 
 Check your session at `/api/me`.
 
+## Receipts (Cloudinary)
+
+Create a free account at [cloudinary.com](https://cloudinary.com), then copy the cloud name, API key and
+API secret from the dashboard into `.env` (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
+`CLOUDINARY_API_SECRET`). Receipts are uploaded with the `authenticated` delivery type, so they have no
+public URL; `/api/receipts/[id]` checks access and redirects to a freshly signed URL.
+
+## Notifications and the daily digest
+
+The bell in the header shows in-app notifications (conflicts, approvals, budget alerts, digests).
+`/api/cron/digest` runs every morning at 8:00 IST through Vercel Cron (`vercel.json`), checks budget
+thresholds (70%, 90%, 100%) and summarises pending work for the core team. Set `CRON_SECRET` in your
+Vercel project. Email is optional: add `RESEND_API_KEY` to also send the digest by email.
+
 ## Scripts
 
 | Script | Purpose |
@@ -70,8 +84,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design decisions.
 - [x] **Phase 0** · Scaffold, schema, seed data, conflict engine and slot finder
 - [x] **Phase 1** · Auth and role-based access
 - [x] **Phase 2** · Events, calendar, live conflict check, review queue
-- [ ] **Phase 3** · Expenses, receipts, approvals, per-event budgets
-- [ ] **Phase 4** · Dashboard, forecasts, notifications
+- [x] **Phase 3** · Expenses, receipts, approvals, per-event budgets
+- [x] **Phase 4** · Dashboard, forecasts, notifications
 - [ ] **Phase 5** · Archive, retrospectives, audit log, handover report
 - [ ] **Phase 6** · Gemini assistive features
 - [ ] **Phase 7** · Heatmap, soft holds, ICS feeds, anomaly detection, ledger verification
