@@ -26,6 +26,7 @@ export function topOpenSeverity(...lists: { severity: Severity }[][]): Severity 
 export const eventWithFlagsInclude = {
   venue: true,
   club: true,
+  retrospective: true,
   organizer: { select: { name: true, email: true } },
   flagsAsA: {
     include: {
