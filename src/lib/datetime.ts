@@ -40,7 +40,11 @@ const timeFmt = new Intl.DateTimeFormat('en-IN', {
   timeZone: APP_TZ,
 });
 
+const dateFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: APP_TZ });
+
 export const formatDay = (d: Date | string) => dayFmt.format(new Date(d));
+/** e.g. "14 Oct 2026" */
+export const formatDate = (d: Date | string) => dateFmt.format(new Date(d));
 export const formatTime = (d: Date | string) => timeFmt.format(new Date(d));
 
 export function formatRange(start: Date | string, end: Date | string): string {

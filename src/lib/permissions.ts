@@ -50,3 +50,14 @@ export function canViewEvent(user: UserScope, event: EventScope): boolean {
   if (event.status === 'VERIFIED') return true;
   return user.role === 'EXEC' && !!user.clubId && user.clubId === event.clubId;
 }
+
+/** CORE, or the exec of the organizing club, once a verified event has finished. */
+export function canRecordRetro(
+  user: { role: Role; clubId: string | null },
+  event: { clubId: string; status: string; end: Date },
+  now: Date = new Date(),
+): boolean {
+  if (event.status !== 'VERIFIED' || event.end.getTime() > now.getTime()) return false;
+  if (user.role === 'CORE') return true;
+  return user.role === 'EXEC' && !!user.clubId && user.clubId === event.clubId;
+}

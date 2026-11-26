@@ -3,6 +3,7 @@ import {
   CAPABILITIES,
   can,
   canEditEvent,
+  canRecordRetro,
   canViewEvent,
   capabilitiesFor,
   isClubScoped,
@@ -62,5 +63,17 @@ describe('permissions', () => {
     expect(canViewEvent(exec, { clubId: 'a', status: 'PENDING' })).toBe(true);
     expect(canViewEvent(exec, { clubId: 'b', status: 'PENDING' })).toBe(false);
     expect(canViewEvent({ role: 'CORE', clubId: null }, { clubId: 'b', status: 'PENDING' })).toBe(true);
+  });
+
+  it('retrospectives: only after a verified event ends, by CORE or the organizing exec', () => {
+    const past = new Date('2026-10-01T10:00:00Z');
+    const now = new Date('2026-11-01T10:00:00Z');
+    const ev = { clubId: 'a', status: 'VERIFIED', end: past };
+    expect(canRecordRetro({ role: 'EXEC', clubId: 'a' }, ev, now)).toBe(true);
+    expect(canRecordRetro({ role: 'EXEC', clubId: 'b' }, ev, now)).toBe(false);
+    expect(canRecordRetro({ role: 'CORE', clubId: null }, ev, now)).toBe(true);
+    expect(canRecordRetro({ role: 'MEMBER', clubId: null }, ev, now)).toBe(false);
+    expect(canRecordRetro({ role: 'CORE', clubId: null }, { ...ev, end: new Date('2026-12-01T10:00:00Z') }, now)).toBe(false);
+    expect(canRecordRetro({ role: 'CORE', clubId: null }, { ...ev, status: 'PENDING' }, now)).toBe(false);
   });
 });
