@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ConflictList } from '@/components/conflict-list';
+import { InsightsPanel } from '@/components/insights-panel';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -274,7 +275,7 @@ export function EventForm({
         </Button>
       </div>
 
-      <aside className="lg:sticky lg:top-20 lg:self-start">
+      <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
         <Card className="space-y-4 p-5">
           <h2 className="text-sm font-semibold">Conflict check</h2>
 
@@ -337,6 +338,13 @@ export function EventForm({
             </div>
           )}
         </Card>
+
+        <InsightsPanel
+          type={type}
+          audience={audience}
+          expected={expected}
+          onUseEstimate={(amount) => setBudget(String(amount))}
+        />
       </aside>
     </form>
   );
