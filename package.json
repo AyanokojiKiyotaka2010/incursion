@@ -33,6 +33,7 @@
     "@fullcalendar/timegrid": "^6.1.22",
     "@prisma/client": "^6.0.0",
     "class-variance-authority": "^0.7.1",
+    "cloudinary": "^2.11.0",
     "clsx": "^2.1.1",
     "cn": "^0.5.2",
     "lucide-react": "^0.468.0",
