@@ -16,6 +16,7 @@ import {
   Receipt,
   Settings,
   ShieldCheck,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { NotificationBell, type NotificationItem } from '@/components/notification-bell';
 import type { NavIcon, NavLinkItem } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 
@@ -41,6 +43,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   archive: Archive,
   admin: Settings,
   blackout: CalendarOff,
+  budget: Wallet,
 };
 
 interface ShellUser {
@@ -122,10 +125,14 @@ function NavLinks({ items, onNavigate }: { items: NavLinkItem[]; onNavigate?: ()
 export function AppShell({
   user,
   items,
+  unread,
+  notifications,
   children,
 }: {
   user: ShellUser;
   items: NavLinkItem[];
+  unread: number;
+  notifications: NotificationItem[];
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -153,6 +160,8 @@ export function AppShell({
           </Sheet>
 
           <div className="flex-1" />
+
+          <NotificationBell unread={unread} items={notifications} />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
