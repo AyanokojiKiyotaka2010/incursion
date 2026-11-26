@@ -86,6 +86,6 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design decisions.
 - [x] **Phase 2** · Events, calendar, live conflict check, review queue
 - [x] **Phase 3** · Expenses, receipts, approvals, per-event budgets
 - [x] **Phase 4** · Dashboard, forecasts, notifications
-- [ ] **Phase 5** · Archive, retrospectives, audit log, handover report
+- [x] **Phase 5** · Archive, retrospectives, audit log, handover report
 - [ ] **Phase 6** · Gemini assistive features
 - [ ] **Phase 7** · Heatmap, soft holds, ICS feeds, anomaly detection, ledger verification
