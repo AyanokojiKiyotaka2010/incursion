@@ -6,12 +6,14 @@ import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { EventSpendCard } from '@/components/event-spend-card';
 import { AUDIENCE_LABEL, EVENT_TYPE_LABEL } from '@/lib/constants';
 import { db } from '@/lib/db';
 import { formatRange } from '@/lib/datetime';
 import { inr } from '@/lib/format';
 import { can, canEditEvent, canViewEvent } from '@/lib/permissions';
 import { requirePageUser } from '@/lib/rbac';
+import { eventSpend } from '@/services/expenses';
 import { eventWithFlagsInclude, flagViewsFor } from '@/services/queries';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -34,6 +36,9 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   const canEdit = canEditEvent(user, event);
   const isCore = can(user.role, 'event:review');
   const hasOpen = flags.some((f) => f.status === 'OPEN');
+  const showSpend =
+    can(user.role, 'expense:view') && (user.role === 'CORE' || user.clubId === event.clubId);
+  const spend = showSpend ? await eventSpend(event.id) : null;
 
   return (
     <>
@@ -49,6 +54,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
       </PageHeader>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_420px]">
+        <div className="space-y-6">
         <Card className="p-6">
           <dl className="grid gap-5 sm:grid-cols-2">
             <Field label="When">{formatRange(event.start, event.end)}</Field>
@@ -75,6 +81,15 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
             </p>
           )}
         </Card>
+        {spend && (
+          <EventSpendCard
+            eventId={event.id}
+            planned={event.plannedBudget === null ? null : Number(event.plannedBudget)}
+            approved={spend.approved}
+            pending={spend.pending}
+          />
+        )}
+        </div>
 
         {user.role !== 'MEMBER' && (
           <section className="space-y-3">
