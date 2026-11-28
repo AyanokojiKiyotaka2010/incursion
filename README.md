@@ -56,6 +56,15 @@ The bell in the header shows in-app notifications (conflicts, approvals, budget 
 thresholds (70%, 90%, 100%) and summarises pending work for the core team. Set `CRON_SECRET` in your
 Vercel project. Email is optional: add `RESEND_API_KEY` to also send the digest by email.
 
+## AI features (optional)
+
+Set `GEMINI_API_KEY` (free key from Google AI Studio) to enable: describe an event in plain words and
+get a prefilled form, fill an expense from a receipt photo, a plain-English explanation of a conflict,
+and plain-English questions over the archive. The AI is advisory only. It never detects conflicts,
+approves anything or writes data; every draft is reviewed by a person, archive answers come from
+fixed database queries, and requests are rate-limited. `GEMINI_MODEL` can override the model name;
+CORE can check it at `/api/ai/status`.
+
 ## Scripts
 
 | Script | Purpose |
@@ -87,5 +96,5 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design decisions.
 - [x] **Phase 3** · Expenses, receipts, approvals, per-event budgets
 - [x] **Phase 4** · Dashboard, forecasts, notifications
 - [x] **Phase 5** · Archive, retrospectives, audit log, handover report
-- [ ] **Phase 6** · Gemini assistive features
+- [x] **Phase 6** · Gemini assistive features
 - [ ] **Phase 7** · Heatmap, soft holds, ICS feeds, anomaly detection, ledger verification
