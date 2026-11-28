@@ -54,6 +54,7 @@ export default async function NewExpensePage({
         defaultClubId={user.clubId ?? clubs[0]?.id ?? ''}
         defaultEventId={events.some((e) => e.id === eventId) ? eventId : undefined}
         today={toLocalInput(new Date()).slice(0, 10)}
+        aiEnabled={!!process.env.GEMINI_API_KEY}
       />
     </>
   );

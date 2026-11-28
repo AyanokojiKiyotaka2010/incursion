@@ -16,6 +16,7 @@ interface Props {
   defaultClubId: string;
   defaultEventId?: string;
   today: string; // IST 'YYYY-MM-DD'
+  aiEnabled?: boolean;
 }
 
 const selectClass =
@@ -41,7 +42,16 @@ async function prepareReceipt(file: File): Promise<File> {
   }
 }
 
-export function ExpenseForm({ threshold, events, clubs, canChooseClub, defaultClubId, defaultEventId, today }: Props) {
+export function ExpenseForm({
+  threshold,
+  events,
+  clubs,
+  canChooseClub,
+  defaultClubId,
+  defaultEventId,
+  today,
+  aiEnabled = false,
+}: Props) {
   const router = useRouter();
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('FOOD');
@@ -53,6 +63,8 @@ export function ExpenseForm({ threshold, events, clubs, canChooseClub, defaultCl
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [scanNote, setScanNote] = useState<string | null>(null);
 
   const needsReceipt = Number(amount) > threshold;
 
@@ -63,6 +75,41 @@ export function ExpenseForm({ threshold, events, clubs, canChooseClub, defaultCl
       return;
     }
     setFile(f);
+  }
+
+  /** Asks the AI to read the chosen receipt and pre-fill the fields. The user still reviews and saves. */
+  async function scanReceipt() {
+    if (!file) return;
+    setScanning(true);
+    setScanNote(null);
+    setError(null);
+    try {
+      const prepared = await prepareReceipt(file);
+      const body = new FormData();
+      body.set('receipt', prepared, prepared.name);
+      const res = await fetch('/api/ai/receipt', { method: 'POST', body });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setScanNote(data.error ?? 'Could not read the receipt. Please fill the form in by hand.');
+        return;
+      }
+      const d = data.draft ?? {};
+      if (d.amount !== undefined) setAmount(String(d.amount));
+      if (d.date) setSpentOn(d.date);
+      if (d.vendor) setVendor(d.vendor);
+      if (d.category) setCategory(d.category);
+      if (d.description && !description) setDescription(d.description);
+      const found = ['amount', 'date', 'vendor', 'category', 'description'].filter((k) => d[k] !== undefined);
+      setScanNote(
+        found.length === 0
+          ? 'Could not read anything from that receipt. Please fill the form in by hand.'
+          : `Filled from the receipt${d.confidence ? ` (${d.confidence} confidence)` : ''}. Check every field before saving.`,
+      );
+    } catch {
+      setScanNote('Network error. Please fill the form in by hand.');
+    } finally {
+      setScanning(false);
+    }
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -180,6 +227,14 @@ export function ExpenseForm({ threshold, events, clubs, canChooseClub, defaultCl
         <p className="text-xs text-muted-foreground">
           JPG, PNG, WebP or PDF up to 4 MB. Photos are shrunk automatically. Receipts are stored privately.
         </p>
+        {aiEnabled && file && (
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Button type="button" size="sm" variant="outline" onClick={scanReceipt} disabled={scanning}>
+              {scanning ? 'Reading…' : 'Fill from receipt with AI'}
+            </Button>
+            {scanNote && <span className="text-xs text-muted-foreground">{scanNote}</span>}
+          </div>
+        )}
       </div>
 
       {Number(amount) > threshold && (
