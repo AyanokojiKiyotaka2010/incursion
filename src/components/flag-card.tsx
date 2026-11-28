@@ -1,12 +1,21 @@
 import { decideFlagAction } from '@/app/(app)/review/actions';
 import { SeverityBadge } from '@/components/badges';
 import { Badge } from '@/components/ui/badge';
+import { ExplainConflict } from '@/components/explain-conflict';
 import { Button } from '@/components/ui/button';
 import { formatDay, formatRange } from '@/lib/datetime';
 import type { FlagView } from '@/services/queries';
 
 /** One conflict on an event. CORE gets the decision form while it is still open. */
-export function FlagCard({ flag, canDecide = false }: { flag: FlagView; canDecide?: boolean }) {
+export function FlagCard({
+  flag,
+  canDecide = false,
+  aiEnabled = false,
+}: {
+  flag: FlagView;
+  canDecide?: boolean;
+  aiEnabled?: boolean;
+}) {
   const { other } = flag;
   return (
     <div className="space-y-3 rounded-md border p-4">
@@ -35,6 +44,8 @@ export function FlagCard({ flag, canDecide = false }: { flag: FlagView; canDecid
           <li key={r}>{r}</li>
         ))}
       </ul>
+
+      {aiEnabled && canDecide && flag.status === 'OPEN' && <ExplainConflict flagId={flag.id} />}
 
       {flag.status !== 'OPEN' && flag.coreNote && (
         <p className="rounded-md bg-muted px-3 py-2 text-sm">

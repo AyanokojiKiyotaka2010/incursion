@@ -15,6 +15,7 @@ import { rejectEventAction, verifyEventAction } from './actions';
 
 export default async function ReviewPage() {
   await requirePageUser('event:review');
+  const aiOn = !!process.env.GEMINI_API_KEY;
 
   // Pending events, plus verified ones that picked up a new open conflict (e.g. a new blackout date).
   const events = await db.event.findMany({
@@ -74,7 +75,7 @@ export default async function ReviewPage() {
                 {flags.length > 0 ? (
                   <div className="space-y-3">
                     {flags.map((f) => (
-                      <FlagCard key={f.id} flag={f} canDecide />
+                      <FlagCard key={f.id} flag={f} canDecide aiEnabled={aiOn} />
                     ))}
                   </div>
                 ) : (
