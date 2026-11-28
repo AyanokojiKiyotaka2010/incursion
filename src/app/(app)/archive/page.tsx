@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AskArchive } from '@/components/ask-archive';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -12,6 +13,7 @@ export default async function ArchivePage() {
   const user = await requirePageUser('archive:view');
   const semesters = await listSemesters();
   const showMoney = can(user.role, 'expense:view');
+  const aiOn = !!process.env.GEMINI_API_KEY;
 
   return (
     <>
@@ -19,6 +21,7 @@ export default async function ArchivePage() {
         title="Archive"
         description="Every semester's events, spending, conflict decisions and lessons, kept for whoever comes next."
       />
+      {aiOn && <AskArchive canSeeMoney={showMoney} />}
       {semesters.length === 0 ? (
         <p className="text-sm text-muted-foreground">No semesters yet.</p>
       ) : (
