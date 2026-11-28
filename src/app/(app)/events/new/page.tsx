@@ -1,4 +1,4 @@
-import { EventForm } from '@/components/event-form';
+import { EventCreator } from '@/components/event-creator';
 import { PageHeader } from '@/components/page-header';
 import { db } from '@/lib/db';
 import { requirePageUser } from '@/lib/rbac';
@@ -35,7 +35,8 @@ export default async function NewEventPage({
         title="New event"
         description="Clashes are checked as you fill this in. The core team reviews every submission."
       />
-      <EventForm
+      <EventCreator
+        aiEnabled={!!process.env.GEMINI_API_KEY}
         venues={venues}
         clubs={clubs}
         canChooseClub={user.role === 'CORE'}

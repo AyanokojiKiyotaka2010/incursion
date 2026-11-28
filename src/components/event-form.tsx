@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import type { EventDraft } from '@/lib/ai-parse';
 import type { CheckResponse } from '@/lib/check-types';
 import {
   AUDIENCE_LABEL,
@@ -41,6 +42,8 @@ interface Props {
   initial?: EventFormInitial;
   defaultStart?: string;
   defaultEnd?: string;
+  /** Values suggested by the AI assist. They only pre-fill the form; nothing is submitted. */
+  draft?: EventDraft;
 }
 
 const selectClass =
@@ -54,19 +57,28 @@ export function EventForm({
   initial,
   defaultStart = '',
   defaultEnd = '',
+  draft,
 }: Props) {
   const router = useRouter();
 
-  const [title, setTitle] = useState(initial?.title ?? '');
-  const [description, setDescription] = useState(initial?.description ?? '');
-  const [type, setType] = useState(initial?.type ?? 'TECHNICAL');
+  const [title, setTitle] = useState(initial?.title ?? draft?.title ?? '');
+  const [description, setDescription] = useState(initial?.description ?? draft?.description ?? '');
+  const [type, setType] = useState(initial?.type ?? draft?.type ?? 'TECHNICAL');
   const [clubId, setClubId] = useState(initial?.clubId ?? defaultClubId);
-  const [venueId, setVenueId] = useState(initial?.venueId ?? '');
-  const [start, setStart] = useState(initial?.start ?? defaultStart);
-  const [end, setEnd] = useState(initial?.end ?? defaultEnd);
-  const [audience, setAudience] = useState<string[]>(initial?.audience ?? []);
-  const [expected, setExpected] = useState(initial ? String(initial.expectedAudience) : '');
-  const [budget, setBudget] = useState(initial?.plannedBudget != null ? String(initial.plannedBudget) : '');
+  const [venueId, setVenueId] = useState(initial?.venueId ?? draft?.venueId ?? '');
+  const [start, setStart] = useState(initial?.start ?? draft?.start ?? defaultStart);
+  const [end, setEnd] = useState(initial?.end ?? draft?.end ?? defaultEnd);
+  const [audience, setAudience] = useState<string[]>(initial?.audience ?? draft?.audience ?? []);
+  const [expected, setExpected] = useState(
+    initial ? String(initial.expectedAudience) : draft?.expectedAudience !== undefined ? String(draft.expectedAudience) : '',
+  );
+  const [budget, setBudget] = useState(
+    initial?.plannedBudget != null
+      ? String(initial.plannedBudget)
+      : draft?.plannedBudget !== undefined
+        ? String(draft.plannedBudget)
+        : '',
+  );
 
   const [check, setCheck] = useState<CheckResponse | null>(null);
   const [checking, setChecking] = useState(false);
